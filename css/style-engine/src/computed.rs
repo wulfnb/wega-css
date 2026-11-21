@@ -1,5 +1,6 @@
 //! Serialization of actual native computed scalars, shared by runtime and cached reads.
-use crate::css::*;
+use crate::*;
+use wega_css_values::*;
 pub fn color(value: Color) -> String {
     if value.a == 255 {
         format!("rgb({}, {}, {})", value.r, value.g, value.b)

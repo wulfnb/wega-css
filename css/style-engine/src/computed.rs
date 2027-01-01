@@ -171,6 +171,15 @@ pub fn scalar(style: &ComputedStyle, property: &str) -> Option<String> {
         .into(),
         "line-height" => format!("{}px", style.line_height),
         "opacity" => style.opacity.to_string(),
+        "white-space" => match style.white_space {
+            WhiteSpace::Normal => "normal",
+            WhiteSpace::NoWrap => "nowrap",
+            WhiteSpace::Pre => "pre",
+            WhiteSpace::PreWrap => "pre-wrap",
+            WhiteSpace::PreLine => "pre-line",
+            WhiteSpace::BreakSpaces => "break-spaces",
+        }
+        .into(),
         "visibility" => if style.visible { "visible" } else { "hidden" }.into(),
         "pointer-events" => if style.pointer_events { "auto" } else { "none" }.into(),
         "overflow-x" => format!("{:?}", style.overflow_x).to_ascii_lowercase(),
@@ -190,4 +199,27 @@ pub fn scalar(style: &ComputedStyle, property: &str) -> Option<String> {
         name if name.starts_with("--") => style.custom_properties.get(name)?.clone(),
         _ => return None,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn white_space_serializes_as_its_keyword() {
+        for (value, keyword) in [
+            (WhiteSpace::Normal, "normal"),
+            (WhiteSpace::NoWrap, "nowrap"),
+            (WhiteSpace::Pre, "pre"),
+            (WhiteSpace::PreWrap, "pre-wrap"),
+            (WhiteSpace::PreLine, "pre-line"),
+            (WhiteSpace::BreakSpaces, "break-spaces"),
+        ] {
+            let style = ComputedStyle {
+                white_space: value,
+                ..ComputedStyle::default()
+            };
+            assert_eq!(scalar(&style, "white-space").as_deref(), Some(keyword));
+        }
+    }
 }

@@ -1,0 +1,7 @@
+wega-css — Copyright 2026 Noufal Babu A S and contributors
+
+Licensed under the Mozilla Public License, Version 2.0; see LICENSE or
+https://mozilla.org/MPL/2.0/. Part of Wega: https://github.com/wulfnb/wega
+
+The CSS property table, value parsers and serializers are generated from or ported from
+Stylo 0.22.0 (MPL-2.0); each module names its source.

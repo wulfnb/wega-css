@@ -2,22 +2,25 @@
 """Generate Wega's CSS property table from Stylo's property metadata.
 
 Reads the pinned, vendored Stylo 0.22.0 `properties/{longhands,shorthands}.toml`
-(MPL-2.0) and writes `engines/css/parser/src/generated/properties.rs`: every property the
+(MPL-2.0) and writes `css/parser/src/generated/properties.rs`: every property the
 Servo engine build supports (with Wega's enabled preferences), its value type, keyword
 values, inheritance, aliases and, for shorthands, longhands and serialization kind.
 
 Run from the repository root:  python3 tools/css-properties/generate.py
 """
+import os
 import re
 import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-STYLO = ROOT / "engines/vendor/blitz/stylo/properties"
-SPECIFIED = ROOT / "engines/vendor/blitz/stylo/values/specified"
+# The pinned Stylo source stays in wega; WEGA_DIR names a checkout of it.
+VENDORED = Path(os.environ.get("WEGA_DIR", ROOT.parent / "wega")) / "engines/vendor/blitz/stylo"
+STYLO = VENDORED / "properties"
+SPECIFIED = VENDORED / "values/specified"
 # Generic value types shared by specified and computed values (`TransformStyle`, `FillRule`).
-GENERICS = ROOT / "engines/vendor/blitz/stylo/values/generics"
-OUT = ROOT / "engines/css/parser/src/generated/properties.rs"
+GENERICS = VENDORED / "values/generics"
+OUT = ROOT / "css/parser/src/generated/properties.rs"
 
 # Style structs whose properties inherit (Stylo `properties/data.py`, `StyleStruct`).
 INHERITED_STRUCTS = {

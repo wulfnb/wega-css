@@ -1,0 +1,24 @@
+[workspace]
+resolver = "2"
+members = [
+    "css/cache",
+    "css/calc",
+    "css/color",
+    "css/cssom",
+    "css/invalidation",
+    "css/layout-values",
+    "css/native-values",
+    "css/parser",
+    "css/queries",
+    "css/selectors",
+    "css/shapes",
+    "css/specified",
+    "css/style-engine",
+    "css/supports",
+    "css/syntax",
+    "css/values",
+]
+
+[profile.dev]
+debug = 0
+incremental = false

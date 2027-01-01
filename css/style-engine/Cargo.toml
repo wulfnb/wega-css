@@ -13,4 +13,4 @@ wega-css-values = { path = "../../css/values" }
 wega-css-cache = { path = "../../css/cache" }
 wega-css-selectors = { path = "../../css/selectors" }
 wega-css-parser = { path = "../../css/parser" }
-wega-dom = { path = "../../dom/core" }
+wega-dom = { git = "https://github.com/wulfnb/wega-dom", tag = "v0.1.0" }

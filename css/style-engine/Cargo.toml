@@ -14,3 +14,7 @@ wega-css-cache = { path = "../../css/cache" }
 wega-css-selectors = { path = "../../css/selectors" }
 wega-css-parser = { path = "../../css/parser" }
 wega-dom = { git = "https://github.com/wulfnb/wega-dom", tag = "v0.1.0" }
+
+[dev-dependencies]
+wega-html = { git = "https://github.com/wulfnb/wega-dom", tag = "v0.1.0" }
+url = "2.5"

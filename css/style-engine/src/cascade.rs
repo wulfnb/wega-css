@@ -414,17 +414,44 @@ pub(crate) fn cascade<D: DocumentView>(
                 | "writing-mode"
                 | "direction"
         );
-        let value = value
-            .as_deref()
-            .unwrap_or(if inherited { "inherit" } else { "initial" });
-        if value == "inherit" || (value == "unset" && inherited) {
+        // A substituted value that turns out invalid is `unset`, not ignored.
+        let substituted = ["var(", "attr("].iter().any(|f| decl.value.contains(f));
+        let value = value.filter(|value| {
+            !substituted
+                || wide_keyword(value)
+                || PropertyDeclaration::parse_value(
+                    &decl.property,
+                    &resolve_current_color(value, style.color),
+                ) != Parsed::Invalid
+        });
+        let value = value.as_deref().map(str::trim).unwrap_or(if inherited {
+            "inherit"
+        } else {
+            "initial"
+        });
+        let is = |keyword: &str| value.eq_ignore_ascii_case(keyword);
+        if is("inherit") || (is("unset") && inherited) {
             copy_property(
                 &mut style,
                 parent_style.unwrap_or(&ComputedStyle::default()),
                 &decl.property,
             );
-        } else if value == "initial" || value == "unset" {
-            copy_property(&mut style, &ComputedStyle::default(), &decl.property);
+        } else if is("initial") || is("unset") {
+            // `border-width` starts as `medium` and `border-color` as the element's color.
+            let side = BorderSide {
+                width: 3.0,
+                color: style.color,
+            };
+            let initial = ComputedStyle {
+                borders: Borders {
+                    top: side,
+                    right: side,
+                    bottom: side,
+                    left: side,
+                },
+                ..Default::default()
+            };
+            copy_property(&mut style, &initial, &decl.property);
         } else if decl.property == "font-size" {
             if let Some(l) =
                 Length::parse(value).filter(|l| !matches!(l, Length::Vw(_) | Length::Vh(_)))
@@ -495,6 +522,12 @@ pub(crate) fn cascade<D: DocumentView>(
         style.background_repeat = style.mask_repeat.unwrap_or((true, true));
     }
     style
+}
+
+fn wide_keyword(value: &str) -> bool {
+    ["inherit", "initial", "unset"]
+        .iter()
+        .any(|keyword| value.trim().eq_ignore_ascii_case(keyword))
 }
 
 /// Replace each `currentcolor` keyword in `value` with `color`.

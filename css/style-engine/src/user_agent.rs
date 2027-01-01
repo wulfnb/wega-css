@@ -7,7 +7,7 @@ pub fn default_user_agent_stylesheet() -> StyleSheet {
 head, style, script, meta, link, title, template, base, area, datalist, noscript, param, rp, source, track, dialog:not([open]) { display: none; }
 [hidden]:not([hidden="until-found" i]) {display:none;}
 html { display: block; }
-body { display: block; margin: 8px; font-size: 16px; line-height: normal; color: black; }
+body { display: block; margin: 8px; }
 address, blockquote, center, div, figure, figcaption, footer, form, header, hr, legend, listing, main, p, plaintext, pre, search, xmp,
 article, aside, h1, h2, h3, h4, h5, h6, hgroup, nav, section, dialog, details, summary, fieldset, optgroup, menu, dir, dd, dl, dt, ol, ul, picture-caption { display: block; }
 span, a, b, strong, i, em, u, s, small, big, sub, sup, abbr, cite, code, kbd, samp, var, mark, q, time, label, font, bdi, bdo, data, output, del, ins { display: inline; }

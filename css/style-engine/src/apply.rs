@@ -313,7 +313,7 @@ fn grid_shorthand(style: &mut ComputedStyle, val: &str) {
 }
 
 /// The corner index of a physical `border-*-radius` longhand.
-fn corner(property: &str) -> Option<usize> {
+pub(crate) fn corner(property: &str) -> Option<usize> {
     match property {
         "border-top-left-radius" => Some(0),
         "border-top-right-radius" => Some(1),

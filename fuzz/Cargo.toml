@@ -1,0 +1,38 @@
+# Its own workspace: fuzzing needs nightly Rust, the modules are built with stable.
+[workspace]
+
+[package]
+name = "wega-css-fuzz"
+version = "0.0.0"
+edition = "2024"
+license = "MPL-2.0"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+wega-css-parser = { path = "../css/parser" }
+wega-css-selectors = { path = "../css/selectors" }
+
+[[bin]]
+name = "stylesheet"
+path = "fuzz_targets/stylesheet.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "selectors"
+path = "fuzz_targets/selectors.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "media"
+path = "fuzz_targets/media.rs"
+test = false
+doc = false
+bench = false

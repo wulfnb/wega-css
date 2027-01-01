@@ -1,0 +1,1 @@
+a > b + c ~ d e, *|f:not(:is(.g, #h):nth-child(2n+1 of .i))::part(x)

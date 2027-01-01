@@ -1,0 +1,5 @@
+@import url("a.css") screen; @namespace svg url(http://www.w3.org/2000/svg); @charset "utf-8";
+:root{--gap:calc(1px + 2em)} a:hover>b.c#d[e^="f" i]::before{content:"\201C";margin:0 auto 1px 2%!important;color:rgb(1 2 3/40%)}
+@media (min-width:600px) and (orientation:landscape){@supports (display:grid){.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(10px,1fr)) [end];gap:var(--gap,3px)}}}
+@layer a,b;@layer a{p{font:italic bold 12px/1.5 "x",serif}}@font-face{font-family:F;src:url(f.woff2)format("woff2")}
+@property --x{syntax:"<length>";inherits:false;initial-value:0px} .n{&:not(.m,:is(h1,h2)) i{transform:rotate(1turn) translate(1px,2%)}}

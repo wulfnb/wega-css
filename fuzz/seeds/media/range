@@ -1,0 +1,1 @@
+not screen and (min-width: calc(1em * 2)), (400px <= width < 50rem) or (hover), print

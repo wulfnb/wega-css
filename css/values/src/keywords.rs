@@ -284,6 +284,9 @@ pub enum JustifyContent {
     SpaceBetween,
     SpaceAround,
     SpaceEvenly,
+    SafeCenter,
+    SafeFlexEnd,
+    SafeEnd,
 }
 
 impl JustifyContent {
@@ -301,6 +304,8 @@ impl JustifyContent {
         match self {
             Self::Start => edge(!reversed),
             Self::End => edge(reversed),
+            Self::SafeEnd if reversed => Self::FlexStart,
+            Self::SafeEnd => Self::SafeFlexEnd,
             // They act as `start` across the inline axis (CSS Box Alignment 3 §4.4).
             Self::Left | Self::Right if !inline => edge(!reversed),
             Self::Left => edge(reversed == rtl),
@@ -309,7 +314,11 @@ impl JustifyContent {
         }
     }
     pub fn parse(s: &str) -> Option<Self> {
-        Some(match alignment_keyword(s).as_str() {
+        let (safe, value) = overflow_position(s);
+        Some(match value.as_str() {
+            "flex-end" if safe => Self::SafeFlexEnd,
+            "end" if safe => Self::SafeEnd,
+            "center" if safe => Self::SafeCenter,
             "normal" => Self::Normal,
             "stretch" => Self::Stretch,
             "flex-start" => Self::FlexStart,
@@ -327,13 +336,15 @@ impl JustifyContent {
     }
 }
 
-/// An alignment value without its overflow position: `safe` and `unsafe` are not told apart.
-fn alignment_keyword(s: &str) -> String {
+/// The `<overflow-position>` and the rest of an alignment value: whether it is `safe`, so that
+/// what is larger than its container starts at the start edge instead of sticking out there.
+fn overflow_position(s: &str) -> (bool, String) {
     let lower = s.trim().to_ascii_lowercase();
-    lower
-        .strip_prefix("safe ")
-        .or_else(|| lower.strip_prefix("unsafe "))
-        .map_or(lower.clone(), |rest| rest.trim().to_owned())
+    match lower.split_once(|c: char| c.is_ascii_whitespace()) {
+        Some(("safe", rest)) => (true, rest.trim().to_owned()),
+        Some(("unsafe", rest)) => (false, rest.trim().to_owned()),
+        _ => (false, lower),
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -346,11 +357,16 @@ pub enum AlignItems {
     FlexEnd,
     Center,
     Baseline,
+    SafeCenter,
+    SafeEnd,
 }
 
 impl AlignItems {
     pub fn parse(s: &str) -> Option<Self> {
-        Some(match alignment_keyword(s).as_str() {
+        let (safe, value) = overflow_position(s);
+        Some(match value.as_str() {
+            "flex-end" | "end" | "self-end" | "flow-end" if safe => Self::SafeEnd,
+            "center" if safe => Self::SafeCenter,
             "normal" => Self::Normal,
             "stretch" => Self::Stretch,
             "flex-start" | "start" | "self-start" | "flow-start" => Self::FlexStart,
@@ -364,14 +380,16 @@ impl AlignItems {
     }
     /// `justify-items` and `justify-self`, which also take `left` and `right`.
     pub fn parse_justify(s: &str) -> Option<Self> {
-        let value = alignment_keyword(s);
+        let (safe, value) = overflow_position(s);
         match value
             .strip_prefix("legacy")
             .map_or(value.as_str(), str::trim)
         {
             "left" => Some(Self::FlexStart),
+            "right" if safe => Some(Self::SafeEnd),
             "right" => Some(Self::FlexEnd),
             "" => Some(Self::Normal),
+            _ if safe => Self::parse(s),
             other => Self::parse(other),
         }
     }
@@ -440,7 +458,9 @@ pub enum AlignContent {
 
 impl AlignContent {
     pub fn parse(s: &str) -> Option<Self> {
-        Some(match alignment_keyword(s).as_str() {
+        // `safe` is not supported here: lines that do not fit align as with `unsafe`.
+        let (_, value) = overflow_position(s);
+        Some(match value.as_str() {
             "normal" => Self::Normal,
             "stretch" => Self::Stretch,
             "flex-start" | "start" | "flow-start" => Self::FlexStart,
@@ -520,5 +540,30 @@ impl WritingMode {
     /// `sideways-lr`.
     pub fn inline_bottom_to_top(self) -> bool {
         self == Self::SidewaysLr
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn safe_alignment_is_told_apart_where_it_matters() {
+        for (text, value) in [
+            ("center", AlignItems::Center),
+            ("unsafe center", AlignItems::Center),
+            ("SAFE \t center", AlignItems::SafeCenter),
+            ("safe self-end", AlignItems::SafeEnd),
+            ("safe start", AlignItems::FlexStart),
+        ] {
+            assert_eq!(AlignItems::parse(text), Some(value), "{text}");
+            assert_eq!(AlignItems::parse_justify(text), Some(value), "{text}");
+        }
+        let right = AlignItems::parse_justify("safe right");
+        assert_eq!(right, Some(AlignItems::SafeEnd));
+        let end = JustifyContent::parse("safe end").unwrap();
+        assert_eq!(end.along(true, false, false), JustifyContent::SafeFlexEnd);
+        assert_eq!(end.along(true, true, false), JustifyContent::FlexStart);
+        assert_eq!(AlignItems::parse("safe"), None);
     }
 }

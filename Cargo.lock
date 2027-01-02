@@ -732,7 +732,7 @@ dependencies = [
 [[package]]
 name = "wega-dom"
 version = "0.1.0"
-source = "git+https://github.com/wulfnb/wega-dom?tag=v0.1.0#8b5bbd74e6a842fb254b0c4934963222a30ebdc0"
+source = "git+https://github.com/wulfnb/wega-dom?tag=v0.1.1#fd9108d7d80d48e29b59cb25887ef3714ce3e545"
 dependencies = [
  "html5ever",
  "url",
@@ -741,7 +741,7 @@ dependencies = [
 [[package]]
 name = "wega-html"
 version = "0.1.0"
-source = "git+https://github.com/wulfnb/wega-dom?tag=v0.1.0#8b5bbd74e6a842fb254b0c4934963222a30ebdc0"
+source = "git+https://github.com/wulfnb/wega-dom?tag=v0.1.1#fd9108d7d80d48e29b59cb25887ef3714ce3e545"
 dependencies = [
  "html5ever",
  "url",

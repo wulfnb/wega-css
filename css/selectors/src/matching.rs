@@ -1,5 +1,5 @@
 //! Selector matching and specificity against a `DocumentView`, including `:has()`.
-use crate::*;
+use crate::{siblings::Siblings, *};
 use wega_dom::{DocumentView, HTML_NAMESPACE, NodeKey, NodeKind, NodeView};
 
 impl CompoundSelector {
@@ -273,7 +273,7 @@ fn matches_components<D: DocumentView>(
             }
             structural => {
                 // An element without a parent is its own only sibling (Selectors 4 §14.3).
-                let Some(parent) = node.parent().and_then(|p| doc.node(p)) else {
+                if node.parent().and_then(|p| doc.node(p)).is_none() {
                     let only = match structural {
                         SimpleSelector::NthChild(a, b, _)
                         | SimpleSelector::NthChildOf(a, b, _, _)
@@ -297,40 +297,29 @@ fn matches_components<D: DocumentView>(
                         return false;
                     }
                     continue;
-                };
-                let of_type = matches!(structural, SimpleSelector::NthOfType(..));
-                let of = match structural {
-                    SimpleSelector::NthChildOf(_, _, _, list) => Some(list),
-                    _ => None,
-                };
-                if of.is_some_and(|list| {
-                    !list.iter().any(|s| s.matches_scoped(doc, node_key, scope))
-                }) {
-                    return false;
                 }
-                let siblings: Vec<_> = parent
-                    .children()
-                    .filter(|k| {
-                        doc.node(*k).is_some_and(|n| {
-                            n.kind() == NodeKind::Element
-                                && (!of_type
-                                    || n.element_name().is_some_and(|e| {
-                                        e.local == raw_tag
-                                            && node
-                                                .element_name()
-                                                .is_some_and(|me| me.namespace == e.namespace)
-                                    }))
-                                && of.is_none_or(|list| {
-                                    list.iter().any(|s| s.matches_scoped(doc, *k, scope))
-                                })
-                        })
-                    })
-                    .collect();
-                let Some(index) = siblings.iter().position(|k| *k == node_key) else {
+                let Some(siblings) = node.parent().and_then(|p| Siblings::of(doc, p)) else {
                     return false;
                 };
-                let index = index as i64 + 1;
-                let count = siblings.len() as i64;
+                let position = match structural {
+                    SimpleSelector::NthOfType(..) => siblings.of_type(doc, node_key),
+                    SimpleSelector::NthChildOf(_, _, _, list) => {
+                        let wanted =
+                            |k: NodeKey| list.iter().any(|s| s.matches_scoped(doc, k, scope));
+                        let elements = siblings.elements.iter().copied();
+                        let elements: Vec<_> = elements.filter(|k| wanted(*k)).collect();
+                        let position = elements.iter().position(|k| *k == node_key);
+                        position.map(|at| (at, elements.len()))
+                    }
+                    _ => {
+                        let position = siblings.position(node_key);
+                        position.map(|at| (at, siblings.elements.len()))
+                    }
+                };
+                let Some((index, count)) = position else {
+                    return false;
+                };
+                let (index, count) = (index as i64 + 1, count as i64);
                 let matches = match structural {
                     SimpleSelector::FirstChild => index == 1,
                     SimpleSelector::LastChild => index == count,
@@ -514,23 +503,18 @@ impl ComplexSelector {
                 false
             }
             Combinator::Adjacent | Combinator::Sibling => {
-                let Some(parent) = parent().and_then(|p| doc.node(p)) else {
+                let Some(siblings) = parent().and_then(|p| Siblings::of(doc, p)) else {
                     return false;
                 };
-                let previous: Vec<_> = parent
-                    .children()
-                    .take_while(|k| *k != key)
-                    .filter(|k| doc.node(*k).is_some_and(|n| n.kind() == NodeKind::Element))
-                    .collect();
+                let previous = siblings.position(key).unwrap_or_default();
+                let previous = &siblings.elements[..previous];
                 if combinator == Combinator::Adjacent {
                     previous
                         .last()
                         .is_some_and(|p| self.matches_at(doc, *p, index - 1, scope))
                 } else {
-                    previous
-                        .into_iter()
-                        .rev()
-                        .any(|p| self.matches_at(doc, p, index - 1, scope))
+                    let mut previous = previous.iter().rev();
+                    previous.any(|p| self.matches_at(doc, *p, index - 1, scope))
                 }
             }
         }

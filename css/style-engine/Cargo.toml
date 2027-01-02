@@ -13,8 +13,8 @@ wega-css-values = { path = "../../css/values" }
 wega-css-cache = { path = "../../css/cache" }
 wega-css-selectors = { path = "../../css/selectors" }
 wega-css-parser = { path = "../../css/parser" }
-wega-dom = { git = "https://github.com/wulfnb/wega-dom", tag = "v0.1.0" }
+wega-dom = { git = "https://github.com/wulfnb/wega-dom", tag = "v0.1.1" }
 
 [dev-dependencies]
-wega-html = { git = "https://github.com/wulfnb/wega-dom", tag = "v0.1.0" }
+wega-html = { git = "https://github.com/wulfnb/wega-dom", tag = "v0.1.1" }
 url = "2.5"

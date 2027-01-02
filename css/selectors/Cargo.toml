@@ -9,4 +9,4 @@ description = "CSS selector parsing, specificity and matching"
 
 [dependencies]
 cssparser = "=0.38.0"
-wega-dom = { git = "https://github.com/wulfnb/wega-dom", tag = "v0.1.1" }
+wega-dom = { git = "https://github.com/wulfnb/wega-dom", tag = "v0.1.2" }

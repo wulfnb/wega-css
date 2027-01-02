@@ -221,7 +221,7 @@ fn matches_components<D: DocumentView>(
             SimpleSelector::PlaceholderShown => {
                 if !matches!(tag().as_str(), "input" | "textarea")
                     || node.attr("placeholder").is_none()
-                    || node.attr("value").is_some_and(|v| !v.is_empty())
+                    || doc.is_filled(node_key)
                 {
                     return false;
                 }

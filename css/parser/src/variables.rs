@@ -115,6 +115,7 @@ pub fn resolve_variables(map: &mut BTreeMap<String, String>, changed: &[String])
         states: &mut std::collections::HashMap<String, u8>,
         path: &mut Vec<String>,
         invalid: &mut std::collections::HashSet<String>,
+        order: &mut Vec<String>,
     ) {
         if states.get(key) == Some(&1) {
             if let Some(i) = path.iter().position(|k| k == key) {
@@ -134,12 +135,13 @@ pub fn resolve_variables(map: &mut BTreeMap<String, String>, changed: &[String])
         if let Some(edges) = graph.get(key) {
             for edge in edges {
                 if graph.contains_key(edge) {
-                    visit(edge, graph, states, path, invalid);
+                    visit(edge, graph, states, path, invalid, order);
                 }
             }
         }
         path.pop();
         states.insert(key.to_owned(), 2);
+        order.push(key.to_owned());
     }
     let mut graph = BTreeMap::new();
     let mut invalid = std::collections::HashSet::new();
@@ -154,20 +156,19 @@ pub fn resolve_variables(map: &mut BTreeMap<String, String>, changed: &[String])
         graph.insert(name.clone(), deps);
     }
     let mut states = std::collections::HashMap::new();
+    let mut order = Vec::new();
     for key in graph.keys() {
-        visit(key, &graph, &mut states, &mut Vec::new(), &mut invalid);
+        let path = &mut Vec::new();
+        visit(key, &graph, &mut states, path, &mut invalid, &mut order);
     }
     map.retain(|name, _| !invalid.contains(name));
-    let resolved: Vec<_> = graph
-        .into_keys()
-        .filter_map(|name| {
-            let value = map.get(&name).filter(|value| !is_plain(value))?;
-            let value = substitute(value, map);
-            Some((name, value))
-        })
-        .collect();
-    for (name, value) in resolved {
-        match value {
+    // Each property after those it refers to, so that every value is substituted only once.
+    // Otherwise a few properties that each use the previous one twice take forever.
+    for name in order {
+        let Some(value) = map.get(&name).filter(|value| !is_plain(value)) else {
+            continue;
+        };
+        match substitute(value, map) {
             Some(value) => map.insert(name, value),
             None => map.remove(&name),
         };
@@ -318,7 +319,38 @@ pub fn css_string(value: &str) -> String {
 
 #[cfg(test)]
 mod attr_tests {
-    use super::substitute_attr;
+    use super::{resolve_variables, substitute_attr};
+    use std::collections::BTreeMap;
+
+    #[test]
+    fn variables_that_double_each_other_end_at_the_size_limit() {
+        let mut map = BTreeMap::from([("--a0".to_owned(), "lol".to_owned())]);
+        for i in 1..=60 {
+            map.insert(format!("--a{i}"), format!("var(--a{0}) var(--a{0})", i - 1));
+        }
+        map.insert("--b".into(), "var(--a60, fallback)".into());
+        let changed: Vec<_> = map.keys().cloned().collect();
+        let start = std::time::Instant::now();
+        resolve_variables(&mut map, &changed);
+        let taken = start.elapsed();
+        assert!(taken.as_secs() < 10, "{taken:?}");
+        assert_eq!(map["--a2"], "lol lol lol lol");
+        assert!(!map.contains_key("--a60"));
+        assert_eq!(map["--b"].trim(), "fallback");
+        assert!(map.values().all(|value| value.len() <= 1024 * 1024));
+    }
+
+    #[test]
+    fn variables_use_resolved_values_in_any_order() {
+        let pairs = [("--a", "var(--z) 1"), ("--m", "2"), ("--z", "var(--m)")];
+        let mut map: BTreeMap<_, _> = pairs.map(|(k, v)| (k.to_owned(), v.to_owned())).into();
+        map.insert("--gone".into(), "var(--missing)".into());
+        map.insert("--uses".into(), "var(--gone, 3)".into());
+        let changed: Vec<_> = map.keys().cloned().collect();
+        resolve_variables(&mut map, &changed);
+        assert_eq!((&*map["--a"], map["--uses"].trim()), ("2 1", "3"));
+        assert!(!map.contains_key("--gone"));
+    }
 
     #[test]
     fn attr_substitutes_typed_values_and_fails_otherwise() {
